@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GESTION DES QUANTITÉS - BTP PRO (Web)</title>
+    <meta name="description" content="Application BTP pour la gestion des quantités: projets, matériaux, exports Excel/PDF, statistiques, et PWA hors-ligne.">
+    <meta name="theme-color" content="#1e40af">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icon.png">
+    <link href="assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link href="assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="styles.css" rel="stylesheet">
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-dark sticky-top" style="background: linear-gradient(135deg, #1e40af 0%, #2563eb 50%, #3b82f6 100%);">
+      <div class="container-fluid">
+        <div class="navbar-brand mb-0">
+          <div class="d-flex align-items-center">
+            <i class="bi bi-building" style="font-size: 1.8rem; margin-right: 0.75rem;"></i>
+            <div>
+              <div class="brand-title" id="brandTitle">Gestion Quantités BTP</div>
+              <div class="brand-subtitle" id="brandSubtitle">Mustapha Ben Taleb</div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="langToggle" class="btn btn-outline-light btn-sm" type="button" title="Change Language">
+            <i class="bi bi-translate"></i> <span id="langText">EN</span>
+          </button>
+          <button id="themeToggle" class="btn btn-outline-light btn-sm" type="button">
+            <i class="bi bi-moon-fill" id="themeIcon"></i>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container-fluid px-4 py-4" style="max-width: 100%;">
+      <div class="row mb-4">
+        <div class="col-md-6">
+          <label class="form-label" id="projectLabel">Projet :</label>
+          <select class="form-select" id="projectSelect"></select>
+          <input type="text" class="form-control mt-2" id="customProject" placeholder="Nom du nouveau projet" style="display:none">
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header"><h5 class="mb-0" id="materialCardHeader">Données du matériau</h5></div>
+        <div class="card-body">
+          <form id="addForm">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" id="typeLabel">Type :</label>
+                <select class="form-select" id="typeSelect" required></select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label" id="quantityLabel">Quantité :</label>
+                <div class="input-group">
+                  <input type="number" class="form-control" id="qteInput" step="0.01" min="0" placeholder="0,00" inputmode="decimal" required>
+                  <span class="input-group-text" id="qteUnit">unité</span>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label" id="unitPriceLabel">Prix unitaire :</label>
+                <div class="input-group">
+                  <input type="number" class="form-control" id="priceInput" step="0.01" min="0" placeholder="0,00" inputmode="decimal" required>
+                  <span class="input-group-text">DH</span>
+                </div>
+              </div>
+            </div>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+              <button type="submit" class="btn btn-primary" id="addButton">Ajouter</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0" id="dataCardHeader">Données</h5>
+          <div class="d-grid gap-2 d-sm-flex flex-wrap">
+            <button id="excelExportBtn" class="btn btn-outline-success" data-bs-toggle="tooltip" title="Exporter vers Excel"><i class="bi bi-file-earmark-spreadsheet"></i> Exporter Excel</button>
+            <button id="excelImportBtn" class="btn btn-outline-warning" data-bs-toggle="tooltip" title="Importer depuis Excel"><i class="bi bi-upload"></i> Importer Excel</button>
+            <button id="pdfBtn" class="btn btn-outline-primary" data-bs-toggle="tooltip" title="Exporter en PDF"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+            <button id="statsBtn" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#statsModal"><i class="bi bi-pie-chart"></i> Stats</button>
+            <button id="clearBtn" class="btn btn-outline-danger" data-bs-toggle="tooltip" title="Effacer toutes les lignes du projet courant"><i class="bi bi-trash"></i> Tout vider</button>
+          </div>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none">
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-striped table-hover table-sm align-middle" id="dataTable">
+              <thead class="table-dark">
+                <tr>
+                  <th id="dateTh">Date</th>
+                  <th class="d-none d-md-table-cell" id="projectTh">Projet</th>
+                  <th id="typeTh">Type</th>
+                  <th class="text-end" id="quantityTh">Quantité</th>
+                  <th class="text-end d-none d-sm-table-cell" id="priceTh">Prix</th>
+                  <th class="text-end" id="totalTh">Total</th>
+                  <th class="text-center" id="actionsTh">Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="alert alert-info mt-3" id="totalAlert"><strong>💰 Total Général : 0.00 DH</strong></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Stats Modal -->
+    <div class="modal fade" id="statsModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="statsModalTitle">Répartition des Coûts</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <canvas id="statsCanvas" class="w-100" style="max-height: 360px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PDF Filter Modal -->
+    <div class="modal fade" id="pdfFilterModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="pdfFilterTitle">Sélection du contenu PDF</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="mb-2 text-muted" id="pdfFilterHint">Choisissez les éléments à inclure (types):</p>
+            <div id="pdfTypePills" class="d-flex flex-wrap gap-2"></div>
+          </div>
+          <div class="modal-footer d-flex justify-content-between">
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="pdfSelectAllBtn">Tout sélectionner</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="pdfDeselectAllBtn">Tout désélectionner</button>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+              <button type="button" class="btn btn-primary" id="pdfGenerateBtn"><i class="bi bi-file-earmark-pdf"></i> Générer PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Excel Projects Selection Modal -->
+    <div class="modal fade" id="excelProjectsModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="excelProjectsTitle">Sélection des projets à exporter</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="mb-2 text-muted" id="excelProjectsHint">Choisissez les projets à inclure:</p>
+            <div id="excelProjectsList" class="d-flex flex-column gap-2"></div>
+          </div>
+          <div class="modal-footer d-flex justify-content-between">
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="excelProjectsSelectAllBtn">Tout sélectionner</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="excelProjectsDeselectAllBtn">Tout désélectionner</button>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+              <button type="button" class="btn btn-success" id="excelProjectsGenerateBtn"><i class="bi bi-file-earmark-spreadsheet"></i> Exporter</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clear All Confirmation Modal -->
+    <div class="modal fade" id="confirmClearModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="confirmClearTitle">Confirmer la suppression</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="confirmClearBody">
+            Êtes-vous sûr de vouloir effacer toutes les données pour ce projet ?
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="confirmClearCancelBtn" data-bs-dismiss="modal">Annuler</button>
+            <button type="button" class="btn btn-danger" id="confirmClearBtn"><i class="bi bi-trash"></i> Tout vider</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script defer src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script defer src="assets/vendor/xlsx.bundle.js"></script>
+    <script defer src="assets/vendor/chart.umd.min.js"></script>
+    <script defer src="assets/vendor/jspdf.umd.min.js"></script>
+    <script defer src="assets/vendor/jspdf.plugin.autotable.min.js"></script>
+    <script defer src="app.js"></script>
+  </body>
+</html>
