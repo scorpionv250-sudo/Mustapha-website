@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GESTION DES QUANTITÉS - BTP PRO (Web)</title>
+    <title>GESTION DES QUANTITÉS - IRENOVATION SERVICES (Web)</title>
     <meta name="description" content="Application BTP pour la gestion des quantités: projets, matériaux, exports Excel/PDF, statistiques, et PWA hors-ligne.">
     <meta name="theme-color" content="#1e40af">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
@@ -21,7 +21,7 @@
           <div class="d-flex align-items-center">
             <i class="bi bi-building" style="font-size: 1.8rem; margin-right: 0.75rem;"></i>
             <div>
-              <div class="brand-title" id="brandTitle">Gestion Quantités BTP</div>
+              <div class="brand-title" id="brandTitle">IRENOVATION SERVICES</div>
               <div class="brand-subtitle" id="brandSubtitle">Mustapha Ben Taleb</div>
             </div>
           </div>
@@ -43,6 +43,17 @@
           <label class="form-label" id="projectLabel">Projet :</label>
           <select class="form-select" id="projectSelect"></select>
           <input type="text" class="form-control mt-2" id="customProject" placeholder="Nom du nouveau projet" style="display:none">
+          <div class="d-flex gap-2 mt-2">
+            <button class="btn btn-sm btn-success" type="button" id="newProjectBtn">
+              <i class="bi bi-plus-circle-fill"></i> Nouveau Projet
+            </button>
+            <button class="btn btn-sm btn-warning" type="button" id="renameProjectBtn">
+              <i class="bi bi-pencil-square"></i> Renommer
+            </button>
+            <button class="btn btn-sm btn-danger" type="button" id="deleteProjectBtn">
+              <i class="bi bi-trash-fill"></i> Supprimer
+            </button>
+          </div>
         </div>
       </div>
 
@@ -54,6 +65,17 @@
               <div class="col-md-6">
                 <label class="form-label" id="typeLabel">Type :</label>
                 <select class="form-select" id="typeSelect" required></select>
+                <div class="d-flex gap-2 mt-2">
+                  <button class="btn btn-sm btn-info" type="button" id="addTypeBtn">
+                    <i class="bi bi-plus-circle-fill"></i> Ajouter Type
+                  </button>
+                  <button class="btn btn-sm btn-secondary" type="button" id="renameTypeBtn">
+                    <i class="bi bi-pencil-square"></i> Renommer
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" type="button" id="deleteTypeBtn">
+                    <i class="bi bi-trash-fill"></i> Supprimer
+                  </button>
+                </div>
               </div>
               <div class="col-md-3">
                 <label class="form-label" id="quantityLabel">Quantité :</label>
@@ -173,6 +195,123 @@
               <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
               <button type="button" class="btn btn-success" id="excelProjectsGenerateBtn"><i class="bi bi-file-earmark-spreadsheet"></i> Exporter</button>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Row Confirmation Modal -->
+    <div class="modal fade" id="deleteRowModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="deleteRowTitle">Supprimer la ligne</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="deleteRowBody">
+            Êtes-vous sûr de vouloir supprimer cette ligne?
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="deleteRowCancelBtn">Annuler</button>
+            <button type="button" class="btn btn-danger" id="deleteRowConfirmBtn"><i class="bi bi-trash-fill"></i> Supprimer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Type Modal -->
+    <div class="modal fade" id="addTypeModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="addTypeTitle">Ajouter un type</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <label for="addTypeInput" class="form-label" id="addTypeLabel">Entrez le nom du type:</label>
+            <input type="text" class="form-control" id="addTypeInput" placeholder="Ex: Brique (unité)">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="addTypeCancelBtn">Annuler</button>
+            <button type="button" class="btn btn-info" id="addTypeConfirmBtn"><i class="bi bi-plus-circle-fill"></i> Ajouter</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rename Type Modal -->
+    <div class="modal fade" id="renameTypeModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="renameTypeTitle">Renommer le type</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <label for="renameTypeInput" class="form-label" id="renameTypeLabel">Entrez le nouveau nom du type:</label>
+            <input type="text" class="form-control" id="renameTypeInput" placeholder="Nouveau nom">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="renameTypeCancelBtn">Annuler</button>
+            <button type="button" class="btn btn-secondary" id="renameTypeConfirmBtn"><i class="bi bi-pencil-square"></i> Renommer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Type Confirmation Modal -->
+    <div class="modal fade" id="deleteTypeModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="deleteTypeTitle">Supprimer le type</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="deleteTypeBody">
+            Êtes-vous sûr de vouloir supprimer ce type?
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="deleteTypeCancelBtn">Annuler</button>
+            <button type="button" class="btn btn-danger" id="deleteTypeConfirmBtn"><i class="bi bi-trash-fill"></i> Supprimer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rename Project Modal -->
+    <div class="modal fade" id="renameProjectModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="renameProjectTitle">Renommer le projet</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <label for="renameProjectInput" class="form-label" id="renameProjectLabel">Entrez le nouveau nom du projet:</label>
+            <input type="text" class="form-control" id="renameProjectInput" placeholder="Nouveau nom">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="renameProjectCancelBtn">Annuler</button>
+            <button type="button" class="btn btn-primary" id="renameProjectConfirmBtn"><i class="bi bi-pencil"></i> Renommer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Project Confirmation Modal -->
+    <div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="deleteProjectTitle">Supprimer le projet</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="deleteProjectBody">
+            Êtes-vous sûr de vouloir supprimer ce projet et toutes ses données?
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="deleteProjectCancelBtn">Annuler</button>
+            <button type="button" class="btn btn-danger" id="deleteProjectConfirmBtn"><i class="bi bi-trash"></i> Supprimer</button>
           </div>
         </div>
       </div>

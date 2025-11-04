@@ -2,7 +2,7 @@
   // Translations
   const TRANSLATIONS = {
     fr: {
-      title: "Gestion Quantités BTP",
+      title: "IRENOVATION SERVICES",
       subtitle: "Mustapha Ben Taleb",
       project: "Projet :",
       newProjectPlaceholder: "Nom du nouveau projet",
@@ -66,10 +66,32 @@
       pdfGenerate: "Générer PDF",
       excelProjectsTitle: "Sélection des projets à exporter",
       excelProjectsHint: "Choisissez les projets à inclure:",
-      excelGenerate: "Exporter"
+      excelGenerate: "Exporter",
+      manageProjects: "Gérer les projets",
+      newProject2: "Nouveau Projet",
+      renameProject: "Renommer le projet",
+      deleteProject: "Supprimer le projet",
+      enterNewName: "Entrez le nouveau nom du projet:",
+      confirmDeleteProject: "Êtes-vous sûr de vouloir supprimer ce projet et toutes ses données?",
+      projectRenamed: "Projet renommé avec succès",
+      projectDeleted: "Projet supprimé avec succès",
+      projectNameEmpty: "Le nom du projet ne peut pas être vide",
+      manageTypes: "Gérer les types",
+      newType: "Nouveau Type",
+      addType: "Ajouter Type",
+      renameType: "Renommer Type",
+      deleteType: "Supprimer Type",
+      enterTypeName: "Entrez le nom du type:",
+      enterNewTypeName: "Entrez le nouveau nom du type:",
+      confirmDeleteType: "Êtes-vous sûr de vouloir supprimer ce type?",
+      typeNameEmpty: "Le nom du type ne peut pas être vide",
+      selectTypeFirst: "Sélectionnez d'abord un type",
+      typeExists: "Un type avec ce nom existe déjà",
+      confirmDeleteRow: "Êtes-vous sûr de vouloir supprimer cette ligne?",
+      deleteRow: "Supprimer la ligne"
     },
     en: {
-      title: "BTP Quantity Management",
+      title: "IRENOVATION SERVICES",
       subtitle: "Mustapha Ben Taleb",
       project: "Project:",
       newProjectPlaceholder: "New project name",
@@ -133,7 +155,29 @@
       pdfGenerate: "Generate PDF",
       excelProjectsTitle: "Select projects to export",
       excelProjectsHint: "Choose projects to include:",
-      excelGenerate: "Export"
+      excelGenerate: "Export",
+      manageProjects: "Manage Projects",
+      newProject2: "New Project",
+      renameProject: "Rename Project",
+      deleteProject: "Delete Project",
+      enterNewName: "Enter new project name:",
+      confirmDeleteProject: "Are you sure you want to delete this project and all its data?",
+      projectRenamed: "Project renamed successfully",
+      projectDeleted: "Project deleted successfully",
+      projectNameEmpty: "Project name cannot be empty",
+      manageTypes: "Manage Types",
+      newType: "New Type",
+      addType: "Add Type",
+      renameType: "Rename Type",
+      deleteType: "Delete Type",
+      enterTypeName: "Enter type name:",
+      enterNewTypeName: "Enter new type name:",
+      confirmDeleteType: "Are you sure you want to delete this type?",
+      typeNameEmpty: "Type name cannot be empty",
+      selectTypeFirst: "Select a type first",
+      typeExists: "A type with this name already exists",
+      confirmDeleteRow: "Are you sure you want to delete this row?",
+      deleteRow: "Delete Row"
     }
   };
 
@@ -164,7 +208,39 @@
   const LAST_PROJECT_KEY = 'btp_current_project';
   const EXPORT_CACHE_PREFIX = 'btp_export_xls_';
   const EXPORT_NAME_PREFIX = 'btp_export_name_';
+  const CUSTOM_TYPES_KEY = 'btp_custom_types';
+  const HIDDEN_TYPES_KEY = 'btp_hidden_types';
   let exportCacheTimer;
+
+  // Custom types management
+  function getCustomTypes() {
+    try {
+      return JSON.parse(localStorage.getItem(CUSTOM_TYPES_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+  function saveCustomTypes(types) {
+    localStorage.setItem(CUSTOM_TYPES_KEY, JSON.stringify(types));
+  }
+  function getHiddenTypes() {
+    try {
+      return JSON.parse(localStorage.getItem(HIDDEN_TYPES_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+  function saveHiddenTypes(types) {
+    localStorage.setItem(HIDDEN_TYPES_KEY, JSON.stringify(types));
+  }
+  function getAllTypes() {
+    const defaultTypes = Object.values(TRANSLATIONS[currentLang].materialTypes || {});
+    const customTypes = getCustomTypes();
+    const hiddenTypes = getHiddenTypes();
+    const allTypes = [...defaultTypes, ...customTypes];
+    // Filter out hidden types
+    return allTypes.filter(type => !hiddenTypes.includes(type));
+  }
   // Elements
   const projectSelect = document.getElementById("projectSelect");
   const customProject = document.getElementById("customProject");
@@ -422,18 +498,27 @@ ${rows.join('\n')}
 
   // Populate selects
   function initMaterialTypes() {
-    const types = Object.values(TRANSLATIONS[currentLang].materialTypes || {});
+    const types = getAllTypes();
+    const currentValue = typeSelect.value;
     typeSelect.innerHTML = `<option value="">${t('chooseType')}</option>` +
       types.map(x => `<option value="${x}">${x}</option>`).join("");
-    typeSelect.value = "";
+    // Try to restore previous selection if it still exists
+    if (currentValue && types.includes(currentValue)) {
+      typeSelect.value = currentValue;
+    } else {
+      typeSelect.value = "";
+    }
     updateUnit();
   }
   function initProjectsSelect() {
     const savedProjects = Object.keys(readAll());
     const defaults = TRANSLATIONS[currentLang].defaultProjects || [];
-    const options = Array.from(new Set([...defaults, ...savedProjects, currentProject].filter(Boolean)));
+    // Filter out "Nouveau..." and "New..." from the defaults
+    const filteredDefaults = defaults.filter(p => p !== "Nouveau..." && p !== "New...");
+    const options = Array.from(new Set([...filteredDefaults, ...savedProjects, currentProject].filter(Boolean)));
     projectSelect.innerHTML = options.map(p => `<option value="${p}">${p}</option>`).join("");
-    projectSelect.insertAdjacentHTML('beforeend', `<option value="__NEW__">${t('newProject')}</option>`);
+    // Remove the __NEW__ option since we now have a dedicated button
+    // projectSelect.insertAdjacentHTML('beforeend', `<option value="__NEW__">${t('newProject')}</option>`);
     if (!options.includes(currentProject)) currentProject = options[0] || '';
     projectSelect.value = currentProject;
     try { localStorage.setItem(LAST_PROJECT_KEY, currentProject); } catch {}
@@ -508,16 +593,31 @@ ${rows.join('\n')}
     render();
   });
 
-  // Delete row
+  // Delete row with confirmation
+  const deleteRowModalEl = document.getElementById("deleteRowModal");
+  const deleteRowConfirmBtn = document.getElementById("deleteRowConfirmBtn");
+  const deleteRowModal = deleteRowModalEl ? new bootstrap.Modal(deleteRowModalEl) : null;
+  let rowIndexToDelete = -1;
+
   tableBody.addEventListener("click", (e) => {
     const btn = e.target.closest('button[data-action="delete"]');
     if (!btn) return;
-    const idx = Number(btn.getAttribute('data-index'));
-    const entries = getEntries(currentProject);
-    entries.splice(idx, 1);
-    setEntries(currentProject, entries);
-    render();
+    rowIndexToDelete = Number(btn.getAttribute('data-index'));
+    if (deleteRowModal) deleteRowModal.show();
   });
+
+  if (deleteRowConfirmBtn) {
+    deleteRowConfirmBtn.addEventListener("click", () => {
+      if (rowIndexToDelete >= 0) {
+        const entries = getEntries(currentProject);
+        entries.splice(rowIndexToDelete, 1);
+        setEntries(currentProject, entries);
+        render();
+        rowIndexToDelete = -1;
+      }
+      if (deleteRowModal) deleteRowModal.hide();
+    });
+  }
 
   // Clear all via modal confirmation
   const confirmClearModalEl = document.getElementById("confirmClearModal");
@@ -544,6 +644,303 @@ ${rows.join('\n')}
     try { localStorage.setItem(LAST_PROJECT_KEY, currentProject); } catch {}
     render();
   });
+
+  // New Project Button
+  const newProjectBtn = document.getElementById("newProjectBtn");
+  if (newProjectBtn) {
+    newProjectBtn.addEventListener("click", () => {
+      projectSelect.value = "__NEW__";
+      customProject.style.display = "block";
+      customProject.focus();
+    });
+  }
+
+  // Rename Project
+  const renameProjectModalEl = document.getElementById("renameProjectModal");
+  const renameProjectBtn = document.getElementById("renameProjectBtn");
+  const renameProjectInput = document.getElementById("renameProjectInput");
+  const renameProjectConfirmBtn = document.getElementById("renameProjectConfirmBtn");
+  const renameProjectModal = renameProjectModalEl ? new bootstrap.Modal(renameProjectModalEl) : null;
+
+  if (renameProjectBtn) {
+    renameProjectBtn.addEventListener("click", () => {
+      if (currentProject === "__NEW__" || !currentProject) {
+        alert(t('enterProjectName'));
+        return;
+      }
+      // Prevent renaming if it's "Nouveau..." / "New..."
+      const newProjectOptions = ["Nouveau...", "New..."];
+      if (newProjectOptions.includes(currentProject)) {
+        alert(currentLang === 'fr' ? 'Impossible de renommer cette option.' : 'Cannot rename this option.');
+        return;
+      }
+      if (renameProjectInput) renameProjectInput.value = currentProject;
+      if (renameProjectModal) renameProjectModal.show();
+    });
+  }
+
+  if (renameProjectConfirmBtn) {
+    renameProjectConfirmBtn.addEventListener("click", () => {
+      const newName = (renameProjectInput.value || "").trim();
+      if (!newName) {
+        alert(t('projectNameEmpty'));
+        return;
+      }
+      if (newName === currentProject) {
+        if (renameProjectModal) renameProjectModal.hide();
+        return;
+      }
+      
+      // Check if new name already exists
+      const all = readAll();
+      if (all[newName]) {
+        alert(currentLang === 'fr' ? 'Un projet avec ce nom existe déjà.' : 'A project with this name already exists.');
+        return;
+      }
+
+      // Rename project: move data from old name to new name
+      const entries = getEntries(currentProject);
+      // Update project name in all entries
+      entries.forEach(e => e.project = newName);
+      
+      // Save with new name
+      all[newName] = entries;
+      // Delete old name
+      delete all[currentProject];
+      writeAll(all);
+
+      // Update cache entries if they exist
+      try {
+        const cachedHtml = localStorage.getItem(EXPORT_CACHE_PREFIX + currentProject);
+        const cachedName = localStorage.getItem(EXPORT_NAME_PREFIX + currentProject);
+        if (cachedHtml) localStorage.setItem(EXPORT_CACHE_PREFIX + newName, cachedHtml);
+        if (cachedName) localStorage.setItem(EXPORT_NAME_PREFIX + newName, cachedName);
+        localStorage.removeItem(EXPORT_CACHE_PREFIX + currentProject);
+        localStorage.removeItem(EXPORT_NAME_PREFIX + currentProject);
+      } catch {}
+
+      // Update current project and UI
+      currentProject = newName;
+      try { localStorage.setItem(LAST_PROJECT_KEY, currentProject); } catch {}
+      initProjectsSelect();
+      render();
+
+      if (renameProjectModal) renameProjectModal.hide();
+      // alert(t('projectRenamed'));
+    });
+  }
+
+  // Add Type
+  const addTypeModalEl = document.getElementById("addTypeModal");
+  const addTypeBtn = document.getElementById("addTypeBtn");
+  const addTypeInput = document.getElementById("addTypeInput");
+  const addTypeConfirmBtn = document.getElementById("addTypeConfirmBtn");
+  const addTypeModal = addTypeModalEl ? new bootstrap.Modal(addTypeModalEl) : null;
+
+  if (addTypeBtn) {
+    addTypeBtn.addEventListener("click", () => {
+      if (addTypeInput) addTypeInput.value = "";
+      if (addTypeModal) addTypeModal.show();
+    });
+  }
+
+  if (addTypeConfirmBtn) {
+    addTypeConfirmBtn.addEventListener("click", () => {
+      const newType = (addTypeInput.value || "").trim();
+      if (!newType) {
+        alert(t('typeNameEmpty'));
+        return;
+      }
+
+      const allTypes = getAllTypes();
+      if (allTypes.includes(newType)) {
+        alert(t('typeExists'));
+        return;
+      }
+
+      const customTypes = getCustomTypes();
+      customTypes.push(newType);
+      saveCustomTypes(customTypes);
+
+      initMaterialTypes();
+      typeSelect.value = newType;
+      updateUnit();
+
+      if (addTypeModal) addTypeModal.hide();
+    });
+  }
+
+  // Rename Type
+  const renameTypeModalEl = document.getElementById("renameTypeModal");
+  const renameTypeBtn = document.getElementById("renameTypeBtn");
+  const renameTypeInput = document.getElementById("renameTypeInput");
+  const renameTypeConfirmBtn = document.getElementById("renameTypeConfirmBtn");
+  const renameTypeModal = renameTypeModalEl ? new bootstrap.Modal(renameTypeModalEl) : null;
+  let typeToRename = "";
+
+  if (renameTypeBtn) {
+    renameTypeBtn.addEventListener("click", () => {
+      const selectedType = typeSelect.value;
+      if (!selectedType) {
+        alert(t('selectTypeFirst'));
+        return;
+      }
+
+      typeToRename = selectedType;
+      if (renameTypeInput) renameTypeInput.value = selectedType;
+      if (renameTypeModal) renameTypeModal.show();
+    });
+  }
+
+  if (renameTypeConfirmBtn) {
+    renameTypeConfirmBtn.addEventListener("click", () => {
+      const newName = (renameTypeInput.value || "").trim();
+      if (!newName) {
+        alert(t('typeNameEmpty'));
+        return;
+      }
+      if (newName === typeToRename) {
+        if (renameTypeModal) renameTypeModal.hide();
+        return;
+      }
+
+      const allTypes = getAllTypes();
+      if (allTypes.includes(newName)) {
+        alert(t('typeExists'));
+        return;
+      }
+
+      // Update custom types list
+      const customTypes = getCustomTypes();
+      const index = customTypes.indexOf(typeToRename);
+      if (index > -1) {
+        customTypes[index] = newName;
+        saveCustomTypes(customTypes);
+      } else {
+        // If it's a default type being renamed, add it to custom types with new name
+        customTypes.push(newName);
+        saveCustomTypes(customTypes);
+      }
+
+      // Update all entries that use this type
+      const allData = readAll();
+      let updated = false;
+      Object.keys(allData).forEach(proj => {
+        if (Array.isArray(allData[proj])) {
+          allData[proj].forEach(entry => {
+            if (entry.type === typeToRename) {
+              entry.type = newName;
+              updated = true;
+            }
+          });
+        }
+      });
+      if (updated) writeAll(allData);
+
+      initMaterialTypes();
+      typeSelect.value = newName;
+      updateUnit();
+      render();
+
+      if (renameTypeModal) renameTypeModal.hide();
+    });
+  }
+
+  // Delete Type
+  const deleteTypeModalEl = document.getElementById("deleteTypeModal");
+  const deleteTypeBtn = document.getElementById("deleteTypeBtn");
+  const deleteTypeConfirmBtn = document.getElementById("deleteTypeConfirmBtn");
+  const deleteTypeModal = deleteTypeModalEl ? new bootstrap.Modal(deleteTypeModalEl) : null;
+  let typeToDelete = "";
+
+  if (deleteTypeBtn) {
+    deleteTypeBtn.addEventListener("click", () => {
+      const selectedType = typeSelect.value;
+      if (!selectedType) {
+        alert(t('selectTypeFirst'));
+        return;
+      }
+
+      typeToDelete = selectedType;
+      if (deleteTypeModal) deleteTypeModal.show();
+    });
+  }
+
+  if (deleteTypeConfirmBtn) {
+    deleteTypeConfirmBtn.addEventListener("click", () => {
+      const customTypes = getCustomTypes();
+      const index = customTypes.indexOf(typeToDelete);
+      if (index > -1) {
+        // Remove from custom types
+        customTypes.splice(index, 1);
+        saveCustomTypes(customTypes);
+      } else {
+        // It's a default type, add it to hidden list
+        const hiddenTypes = getHiddenTypes();
+        if (!hiddenTypes.includes(typeToDelete)) {
+          hiddenTypes.push(typeToDelete);
+          saveHiddenTypes(hiddenTypes);
+        }
+      }
+
+      initMaterialTypes();
+      render();
+
+      if (deleteTypeModal) deleteTypeModal.hide();
+    });
+  }
+
+  // Delete Project
+  const deleteProjectModalEl = document.getElementById("deleteProjectModal");
+  const deleteProjectBtn = document.getElementById("deleteProjectBtn");
+  const deleteProjectConfirmBtn = document.getElementById("deleteProjectConfirmBtn");
+  const deleteProjectModal = deleteProjectModalEl ? new bootstrap.Modal(deleteProjectModalEl) : null;
+
+  if (deleteProjectBtn) {
+    deleteProjectBtn.addEventListener("click", () => {
+      if (currentProject === "__NEW__" || !currentProject) {
+        alert(t('enterProjectName'));
+        return;
+      }
+      // Prevent deleting if it's "Nouveau..." / "New..."
+      const newProjectOptions = ["Nouveau...", "New..."];
+      if (newProjectOptions.includes(currentProject)) {
+        alert(currentLang === 'fr' ? 'Impossible de supprimer cette option.' : 'Cannot delete this option.');
+        return;
+      }
+      if (deleteProjectModal) deleteProjectModal.show();
+    });
+  }
+
+  if (deleteProjectConfirmBtn) {
+    deleteProjectConfirmBtn.addEventListener("click", () => {
+      const all = readAll();
+      delete all[currentProject];
+      writeAll(all);
+
+      // Remove cache entries
+      try {
+        localStorage.removeItem(EXPORT_CACHE_PREFIX + currentProject);
+        localStorage.removeItem(EXPORT_NAME_PREFIX + currentProject);
+      } catch {}
+
+      // Switch to first available project or default
+      const remaining = Object.keys(all);
+      if (remaining.length > 0) {
+        currentProject = remaining[0];
+      } else {
+        const defaults = TRANSLATIONS[currentLang].defaultProjects || [];
+        currentProject = defaults[0] || 'Projet A';
+      }
+
+      try { localStorage.setItem(LAST_PROJECT_KEY, currentProject); } catch {}
+      initProjectsSelect();
+      render();
+
+      if (deleteProjectModal) deleteProjectModal.hide();
+      // alert(t('projectDeleted'));
+    });
+  }
 
   // Excel Export (with colors) - open project selection modal, then export selected projects horizontally
   const excelProjectsModal = excelProjectsModalEl ? new bootstrap.Modal(excelProjectsModalEl) : null;
@@ -987,6 +1384,42 @@ ${rows.join('\n')}
     const cBody = $('confirmClearBody'); if (cBody) cBody.textContent = t('confirmMessage');
     const cancelBtn = $('confirmClearCancelBtn'); if (cancelBtn) cancelBtn.textContent = t('cancel');
     const confirmBtn = $('confirmClearBtn'); if (confirmBtn) confirmBtn.innerHTML = '<i class="bi bi-trash"></i> ' + t('clearAll');
+    // Rename project modal
+    set('renameProjectTitle', t('renameProject'));
+    set('renameProjectLabel', t('enterNewName'));
+    const rpCancelBtn = $('renameProjectCancelBtn'); if (rpCancelBtn) rpCancelBtn.textContent = t('cancel');
+    const rpConfirmBtn = $('renameProjectConfirmBtn'); if (rpConfirmBtn) rpConfirmBtn.innerHTML = '<i class="bi bi-pencil-square"></i> ' + t('renameProject');
+    // Delete project modal
+    set('deleteProjectTitle', t('deleteProject'));
+    const dpBody = $('deleteProjectBody'); if (dpBody) dpBody.textContent = t('confirmDeleteProject');
+    const dpCancelBtn = $('deleteProjectCancelBtn'); if (dpCancelBtn) dpCancelBtn.textContent = t('cancel');
+    const dpConfirmBtn = $('deleteProjectConfirmBtn'); if (dpConfirmBtn) dpConfirmBtn.innerHTML = '<i class="bi bi-trash-fill"></i> ' + t('deleteProject');
+    // Button titles and text
+    const newProjBtn = $('newProjectBtn'); if (newProjBtn) { newProjBtn.innerHTML = '<i class="bi bi-plus-circle-fill"></i> ' + t('newProject2'); newProjBtn.title = t('newProject2'); }
+    const renameBtn = $('renameProjectBtn'); if (renameBtn) { renameBtn.innerHTML = '<i class="bi bi-pencil-square"></i> ' + t('renameProject'); renameBtn.title = t('renameProject'); }
+    const deleteBtn = $('deleteProjectBtn'); if (deleteBtn) { deleteBtn.innerHTML = '<i class="bi bi-trash-fill"></i> ' + t('deleteProject'); deleteBtn.title = t('deleteProject'); }
+    // Type management modals
+    set('addTypeTitle', t('addType'));
+    set('addTypeLabel', t('enterTypeName'));
+    const atCancelBtn = $('addTypeCancelBtn'); if (atCancelBtn) atCancelBtn.textContent = t('cancel');
+    const atConfirmBtn = $('addTypeConfirmBtn'); if (atConfirmBtn) atConfirmBtn.innerHTML = '<i class="bi bi-plus-circle-fill"></i> ' + t('add');
+    set('renameTypeTitle', t('renameType'));
+    set('renameTypeLabel', t('enterNewTypeName'));
+    const rtCancelBtn = $('renameTypeCancelBtn'); if (rtCancelBtn) rtCancelBtn.textContent = t('cancel');
+    const rtConfirmBtn = $('renameTypeConfirmBtn'); if (rtConfirmBtn) rtConfirmBtn.innerHTML = '<i class="bi bi-pencil-square"></i> ' + t('renameType');
+    set('deleteTypeTitle', t('deleteType'));
+    const dtBody = $('deleteTypeBody'); if (dtBody) dtBody.textContent = t('confirmDeleteType');
+    const dtCancelBtn = $('deleteTypeCancelBtn'); if (dtCancelBtn) dtCancelBtn.textContent = t('cancel');
+    const dtConfirmBtn = $('deleteTypeConfirmBtn'); if (dtConfirmBtn) dtConfirmBtn.innerHTML = '<i class="bi bi-trash-fill"></i> ' + t('deleteType');
+    // Type management buttons
+    const addTBtn = $('addTypeBtn'); if (addTBtn) { addTBtn.innerHTML = '<i class="bi bi-plus-circle-fill"></i> ' + t('addType'); addTBtn.title = t('addType'); }
+    const renameTBtn = $('renameTypeBtn'); if (renameTBtn) { renameTBtn.innerHTML = '<i class="bi bi-pencil-square"></i> ' + t('renameType'); renameTBtn.title = t('renameType'); }
+    const deleteTBtn = $('deleteTypeBtn'); if (deleteTBtn) { deleteTBtn.innerHTML = '<i class="bi bi-trash-fill"></i> ' + t('deleteType'); deleteTBtn.title = t('deleteType'); }
+    // Delete row modal
+    set('deleteRowTitle', t('deleteRow'));
+    const drBody = $('deleteRowBody'); if (drBody) drBody.textContent = t('confirmDeleteRow');
+    const drCancelBtn = $('deleteRowCancelBtn'); if (drCancelBtn) drCancelBtn.textContent = t('cancel');
+    const drConfirmBtn = $('deleteRowConfirmBtn'); if (drConfirmBtn) drConfirmBtn.innerHTML = '<i class="bi bi-trash-fill"></i> ' + t('delete');
     if (langText) langText.textContent = currentLang === 'fr' ? 'EN' : 'FR';
   }
 
